@@ -42,7 +42,7 @@
     window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const isEnabled = () =>
-    typeof S !== "undefined" && !S.user && S.pupilBg !== false;
+    typeof S !== "undefined" && !S.user;
 
   const currentPalette = () => {
     if (typeof S === "undefined" || !S.pupil) return PALETTES.auth;

@@ -133,7 +133,6 @@ let S = {
   mood: "Anxious",
   cat: "Bullying",
   tr: {},
-  pupilBg: true,
   seq: 60,
   ocr: null,
   busy: false,
@@ -380,7 +379,6 @@ const snap = () =>
     bk: S.bk,
     customForms: S.customForms || [],
     tr: S.tr || {},
-    pupilBg: S.pupilBg !== false,
   });
 function save() {
   try {
@@ -400,7 +398,6 @@ function load() {
   } catch (e) {}
   if (!S.staff || !S.staff.length) S.staff = cloneStaff();
   if (!S.tr || typeof S.tr !== "object") S.tr = {};
-  if (typeof S.pupilBg !== "boolean") S.pupilBg = true;
   S.staff.forEach((s) => {
     if (!s.status) s.status = "Active";
     if (s.u === "guidance") {

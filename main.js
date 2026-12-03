@@ -77,7 +77,6 @@ function syncShellClasses() {
   const isPupil = !S.user && !!S.pupil;
   b.classList.toggle("auth-mode", isAuth);
   b.classList.toggle("pupil-mode", isPupil);
-  b.classList.toggle("bg-off", S.pupilBg === false);
   b.dataset.mood = isPupil ? (S.mood || "Calm").toLowerCase() : "";
   if (typeof syncComfortBg === "function") syncComfortBg();
 }

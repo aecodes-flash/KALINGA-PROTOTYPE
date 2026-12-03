@@ -3,8 +3,6 @@ const PUPIL_TEXT = {
   backToLogin: { en: "Back to log in", fil: "Bumalik sa pag-log in" },
   guideBtn: { en: "Guide", fil: "Gabay" },
   guideAria: { en: "How to use the helpdesk", fil: "Paano gamitin ang helpdesk" },
-  bgOn: { en: "Calm background: On", fil: "Payapang background: Bukas" },
-  bgOff: { en: "Calm background: Off", fil: "Payapang background: Sarado" },
   bannerTitle: { en: "You can tell us anything.", fil: "Pwede mong sabihin sa amin ang kahit ano." },
   bannerLede: {
     en: "A counselor reads this. Nobody sees your name unless you choose to share it.",
@@ -185,12 +183,6 @@ function ptChoice(map, value, sec) {
   return `<span class="pill-ico" aria-hidden="true">${item.icon}</span><span>${esc(isTr(sec) ? item.fil : item.en)}</span>`;
 }
 
-function togglePupilBg() {
-  S.pupilBg = S.pupilBg === false;
-  save();
-  render();
-}
-
 function pupilJump(targetId) {
   const el = $(targetId);
   if (!el) return;
@@ -254,8 +246,7 @@ function toCase(id) {
   go("cases");
 }
 function vPupil() {
-  const c = S.chats.find((x) => x.id == S.chat && live(x)),
-    bgOn = S.pupilBg !== false;
+  const c = S.chats.find((x) => x.id == S.chat && live(x));
   const stepNav = c
     ? `<nav class="pup-nav" aria-label="Helpdesk steps">
         <button type="button" class="pup-nav-btn" onclick="pupilJump('sec-code')">${ptH("navCode", "steps")}</button>
@@ -275,14 +266,13 @@ function vPupil() {
       <button type="button" class="pup-back" onclick="S.pupil=false;S.chat=null;render()">&larr; ${ptH("backToLogin", "banner")}</button>
       <div class="pup-controls">
         ${trBtn("banner")}
-        <button type="button" class="pup-bg-btn" aria-pressed="${bgOn}" onclick="togglePupilBg()">${ptH(bgOn ? "bgOn" : "bgOff", "banner")}</button>
         <button class="guide-pill" type="button" aria-label="${ptH("guideAria", "banner")}" title="${ptH("guideAria", "banner")}" onclick="S.modal='help';render()"><span class="info-dot" aria-hidden="true">i</span><span>${ptH("guideBtn", "banner")}</span></button>
       </div>
     </div>
     <h2 style="margin-top:14px">${ptH("bannerTitle", "banner")}</h2>
     <p class="lede" style="margin-bottom:10px">${ptH("bannerLede", "banner")}</p>
     ${stepNav}
-    ${bgOn ? `<p class="pup-tip">${ptH("bgTip", "banner")}</p>` : ""}
+    <p class="pup-tip">${ptH("bgTip", "banner")}</p>
   </div>`;
   if (!c)
     return (
