@@ -70,7 +70,20 @@ function currentView() {
   return (typeof view === "function" ? view : view[S.tab] || view.today)();
 }
 
+function syncShellClasses() {
+  const b = document.body;
+  if (!b) return;
+  const isAuth = !S.user && !S.pupil;
+  const isPupil = !S.user && !!S.pupil;
+  b.classList.toggle("auth-mode", isAuth);
+  b.classList.toggle("pupil-mode", isPupil);
+  b.classList.toggle("bg-off", S.pupilBg === false);
+  b.dataset.mood = isPupil ? (S.mood || "Calm").toLowerCase() : "";
+  if (typeof syncComfortBg === "function") syncComfortBg();
+}
+
 function render(focus) {
+  syncShellClasses();
   renderHeader();
   renderNav();
   $("main").innerHTML = currentView();

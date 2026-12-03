@@ -9,9 +9,9 @@ function modal() {
   if (m && m.startsWith("dc"))
     h = `<h3>Decline this request</h3><p class="mute">The parent gets your reason by message. Suggest another time if you can.</p><form onsubmit="doDecl(event,${m.slice(2)})"><label>Reason and a better time<textarea id="dr" rows="3"></textarea></label><div class="row2"><button class="btn y">Decline and notify</button>${X}</div></form>`;
   if (m === "id")
-    h = `<h3>Share My Identity</h3><p class="mute">Only the guidance counselor will see this.</p><form onsubmit="doId(event)"><label>Full name<input id="in" autocomplete="off"></label><label>LRN (12 digits)<input id="il" inputmode="numeric" maxlength="12"></label><div class="row2"><label>Grade and section<select id="ig">${opt([...new Set(P.map((p) => p.gr))].sort())}</select></label><label>Class adviser<input id="ia" placeholder="Teacher Cruz"></label></div><div class="row2"><button class="btn y">Share my name</button><button class="btn o" type="button" onclick="S.modal=null;render()">Stay anonymous</button></div></form>`;
+    h = `<h3>${ptPair("idTitle")}</h3><p class="mute">${ptPair("idSub")}</p><form onsubmit="doId(event)"><label>${ptPair("fullName")}<input id="in" autocomplete="off"></label><label>${ptPair("lrnLabel")}<input id="il" inputmode="numeric" maxlength="12"></label><div class="row2"><label>${ptPair("gradeSec")}<select id="ig">${opt([...new Set(P.map((p) => p.gr))].sort())}</select></label><label>${ptPair("adviser")}<input id="ia" placeholder="Teacher Cruz"></label></div><div class="row2"><button class="btn y">${ptInline("shareNameBtn")}</button><button class="btn o" type="button" onclick="S.modal=null;render()">${ptInline("stayAnonBtn")}</button></div></form>`;
   if (m === "help")
-    h = `<h3>How to use the helpdesk</h3><ol class="help-steps"><li>Choose how you are feeling and what you want to talk about.</li><li>Make a 4-digit PIN that you can remember, then write your message and tap <b>Send</b>.</li><li>Save the chat code shown on the next screen. To return later, tap <b>Continue my chat</b> and enter your code and PIN.</li><li>You can stay anonymous. Only share your identity if you want the counselor to know who you are.</li></ol><p class="mute">A counselor will read your message and reply here. Chats close after 7 days, so keep your code and PIN safe.</p><button class="btn o" type="button" onclick="S.modal=null;render()">Got it</button>`;
+    h = `<h3>${ptPair("helpTitle")}</h3><ol class="help-steps"><li>${ptPair("helpStep1")}</li><li>${ptPair("helpStep2")}</li><li>${ptPair("helpStep3")}</li><li>${ptPair("helpStep4")}</li></ol><p class="mute">${ptPair("helpNote")}</p><button class="btn o" type="button" onclick="S.modal=null;render()">${ptInline("gotIt")}</button>`;
   if (m === "qr") {
     let svg = "";
     try {
@@ -22,7 +22,7 @@ function modal() {
     } catch (e) {
       svg = '<p class="mute">The QR code could not be drawn.</p>';
     }
-    h = `<h3>Helpdesk QR poster</h3><p class="mute">Print this and post it outside the Guidance Room. Pupils scan it with any phone. No login needed.</p><div class="qr" style="margin:12px auto">${svg}</div><p style="text-align:center;font-weight:700;margin:4px 0">Need to talk? Scan me.</p><p class="mute" style="text-align:center">Kalinga Helpdesk, San Roque Elementary School. You can stay anonymous.</p><div class="row2"><button class="btn y" onclick="printQr()">Print poster</button>${X}</div>`;
+    h = `<h3>Helpdesk QR poster</h3><p class="mute">Print this and post it outside the Guidance Room. Pupils scan it with any phone. No login needed.</p><div class="qr" style="margin:12px auto">${svg}</div><p style="text-align:center;font-weight:700;margin:4px 0">${ptPair("qrLine")}</p><p class="mute" style="text-align:center">Kalinga Helpdesk, San Roque Elementary School. You can stay anonymous.</p><div class="row2"><button class="btn y" onclick="printQr()">Print poster</button>${X}</div>`;
   }
   if (m === "intake")
     h = `<h3>New intake interview</h3><p class="mute">Replaces the paper logbook. Visible to guidance only.</p><form onsubmit="doIntake(event)"><label>Pupil<select id="ip">${P.map((p) => `<option value="${p.id}">${p.name}, ${p.gr}</option>`).join("")}</select></label>
@@ -31,7 +31,7 @@ function modal() {
     <label>What the pupil shared<textarea id="id1" rows="3"></textarea></label><label>Home and background<textarea id="ibg" rows="2"></textarea></label><label>Plan and next step<textarea id="ipl" rows="2"></textarea></label>
     <label>Parent informed?<select id="iin">${opt(["Not yet", "Yes, by call slip", "Yes, in person"])}</select></label><div class="row2"><button class="btn y">Save intake</button>${X}</div></form>`;
   if (m === "resume")
-    h = `<h3>Continue my chat</h3><form onsubmit="doResume(event)"><label>Your code<input id="rc2" placeholder="K-8392" autocapitalize="characters"></label><label>Your 4-digit PIN<input id="rpn" type="password" inputmode="numeric" maxlength="4"></label><p id="re" role="alert" class="err"></p><div class="row2"><button class="btn y">Open chat</button>${X}</div></form>`;
+    h = `<h3>${ptPair("resumeTitle")}</h3><form onsubmit="doResume(event)"><label>${ptPair("resumeCode")}<input id="rc2" placeholder="K-8392" autocapitalize="characters"></label><label>${ptPair("resumePin")}<input id="rpn" type="password" inputmode="numeric" maxlength="4"></label><p id="re" role="alert" class="err"></p><div class="row2"><button class="btn y">${ptInline("openChat")}</button><button class="btn o" type="button" onclick="S.modal=null;render()">${ptInline("cancel")}</button></div></form>`;
   if (m === "parentpw")
     h = `<h3>Set your new password</h3><p class="mute">For your privacy, change the temporary password before opening your Parent Portal. Use at least 6 characters.</p><form onsubmit="finishParentPasswordChange(event)"><label>New password<input id="parent_new_pw" type="password" autocomplete="new-password" required></label><label>Confirm new password<input id="parent_confirm_pw" type="password" autocomplete="new-password" required></label><p id="parent_pw_err" role="alert" class="err"></p><div class="row2"><button class="btn y">Save new password</button><button class="btn o" type="button" onclick="cancelParentPasswordChange()">Cancel</button></div></form>`;
   if (m === "newparent") {
@@ -125,7 +125,7 @@ function doId(e) {
   e.preventDefault();
   const n = $("in").value.trim(),
     l = dig($("il").value);
-  if (!n || l.length !== 12) return toast("Enter your full name and your 12-digit LRN.");
+  if (!n || l.length !== 12) return toast(ptText("errIdFields"));
   const c = S.chats.find((x) => x.id == S.chat),
     m = P.find((p) => p.lrn === l);
   c.anon = false;
@@ -138,7 +138,7 @@ function doId(e) {
   });
   S.modal = null;
   save();
-  toast("Shared with the counselor.");
+  toast(ptText("toastShared"));
   render();
 }
 function doResume(e) {
@@ -146,11 +146,11 @@ function doResume(e) {
   const code = $("rc2").value.trim().toUpperCase(),
     pin = $("rpn").value.trim(),
     c = S.chats.find((x) => x.code === code && x.pin === pin);
-  if (!c) return ($("re").textContent = "That code and PIN do not match. Check both and try again.");
-  if (!live(c)) return ($("re").textContent = "This chat closed after 7 days. Start a new one.");
+  if (!c) return ($("re").textContent = ptText("errResumeMatch"));
+  if (!live(c)) return ($("re").textContent = ptText("errResumeClosed"));
   S.chat = c.id;
   S.modal = null;
-  toast("Welcome back.");
+  toast(ptText("toastWelcomeBack"));
   render();
 }
 function doAdd(e) {

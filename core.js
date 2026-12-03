@@ -132,6 +132,8 @@ let S = {
   modal: null,
   mood: "Anxious",
   cat: "Bullying",
+  pupilLang: "both",
+  pupilBg: true,
   seq: 60,
   ocr: null,
   busy: false,
@@ -377,6 +379,8 @@ const snap = () =>
     seq: S.seq,
     bk: S.bk,
     customForms: S.customForms || [],
+    pupilLang: S.pupilLang || "both",
+    pupilBg: S.pupilBg !== false,
   });
 function save() {
   try {
@@ -395,6 +399,8 @@ function load() {
     }
   } catch (e) {}
   if (!S.staff || !S.staff.length) S.staff = cloneStaff();
+  if (!["both", "en", "fil"].includes(S.pupilLang)) S.pupilLang = "both";
+  if (typeof S.pupilBg !== "boolean") S.pupilBg = true;
   S.staff.forEach((s) => {
     if (!s.status) s.status = "Active";
     if (s.u === "guidance") {
