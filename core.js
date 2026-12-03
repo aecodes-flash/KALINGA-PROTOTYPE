@@ -132,7 +132,7 @@ let S = {
   modal: null,
   mood: "Anxious",
   cat: "Bullying",
-  pupilLang: "both",
+  tr: {},
   pupilBg: true,
   seq: 60,
   ocr: null,
@@ -379,7 +379,7 @@ const snap = () =>
     seq: S.seq,
     bk: S.bk,
     customForms: S.customForms || [],
-    pupilLang: S.pupilLang || "both",
+    tr: S.tr || {},
     pupilBg: S.pupilBg !== false,
   });
 function save() {
@@ -399,7 +399,7 @@ function load() {
     }
   } catch (e) {}
   if (!S.staff || !S.staff.length) S.staff = cloneStaff();
-  if (!["both", "en", "fil"].includes(S.pupilLang)) S.pupilLang = "both";
+  if (!S.tr || typeof S.tr !== "object") S.tr = {};
   if (typeof S.pupilBg !== "boolean") S.pupilBg = true;
   S.staff.forEach((s) => {
     if (!s.status) s.status = "Active";

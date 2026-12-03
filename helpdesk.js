@@ -5,7 +5,6 @@ const PUPIL_TEXT = {
   guideAria: { en: "How to use the helpdesk", fil: "Paano gamitin ang helpdesk" },
   bgOn: { en: "Calm background: On", fil: "Payapang background: Bukas" },
   bgOff: { en: "Calm background: Off", fil: "Payapang background: Sarado" },
-  langLabel: { en: "Language", fil: "Wika" },
   bannerTitle: { en: "You can tell us anything.", fil: "Pwede mong sabihin sa amin ang kahit ano." },
   bannerLede: {
     en: "A counselor reads this. Nobody sees your name unless you choose to share it.",
@@ -158,51 +157,32 @@ const PUPIL_CATS = {
   "Family concern": { icon: "🏠", en: "Family concern", fil: "Problema sa pamilya" },
 };
 
-const pupilLang = () => (["both", "en", "fil"].includes(S.pupilLang) ? S.pupilLang : "both");
+const isTr = (sec) => Boolean(S.tr && S.tr[sec]);
 
-function ptText(key, sep = " / ") {
-  const e = PUPIL_TEXT[key];
-  if (!e) return key;
-  const l = pupilLang();
-  return l === "en" ? e.en : l === "fil" ? e.fil : e.en + sep + e.fil;
-}
-
-function ptPair(key) {
-  const e = PUPIL_TEXT[key];
-  if (!e) return esc(key);
-  const l = pupilLang();
-  if (l === "en") return esc(e.en);
-  if (l === "fil") return esc(e.fil);
-  return `<span class="tr-en">${esc(e.en)}</span><span class="tr-sub">${esc(e.fil)}</span>`;
-}
-
-function ptInline(key) {
-  const e = PUPIL_TEXT[key];
-  if (!e) return esc(key);
-  const l = pupilLang();
-  if (l === "en") return esc(e.en);
-  if (l === "fil") return esc(e.fil);
-  return `${esc(e.en)} <span class="tr-pill">/ ${esc(e.fil)}</span>`;
-}
-
-function ptChoice(map, value) {
-  const item = map[value];
-  if (!item) return esc(value);
-  const l = pupilLang();
-  const label =
-    l === "en"
-      ? esc(item.en)
-      : l === "fil"
-        ? esc(item.fil)
-        : `<span class="tr-en">${esc(item.en)}</span><span class="tr-sub">${esc(item.fil)}</span>`;
-  return `<span class="pill-ico" aria-hidden="true">${item.icon}</span><span class="pill-txt">${label}</span>`;
-}
-
-function setPupilLang(lang) {
-  if (!["both", "en", "fil"].includes(lang)) return;
-  S.pupilLang = lang;
+function toggleTr(sec) {
+  if (!S.tr || typeof S.tr !== "object") S.tr = {};
+  S.tr[sec] = !S.tr[sec];
   save();
   render();
+}
+
+function trBtn(sec, cls = "") {
+  const on = isTr(sec);
+  return `<button type="button" class="tr-btn ${cls}" aria-pressed="${on}" onclick="toggleTr('${sec}')">${on ? "&#10003; Show English" : "&#127760; Translate this"}</button>`;
+}
+
+function pt(key, sec) {
+  const e = PUPIL_TEXT[key];
+  if (!e) return key;
+  return isTr(sec) ? e.fil : e.en;
+}
+
+const ptH = (key, sec) => esc(pt(key, sec));
+
+function ptChoice(map, value, sec) {
+  const item = map[value];
+  if (!item) return esc(value);
+  return `<span class="pill-ico" aria-hidden="true">${item.icon}</span><span>${esc(isTr(sec) ? item.fil : item.en)}</span>`;
 }
 
 function togglePupilBg() {
@@ -218,9 +198,18 @@ function pupilJump(targetId) {
   if (["INPUT", "TEXTAREA", "BUTTON"].includes(el.tagName)) el.focus({ preventScroll: true });
 }
 
-const bubbles = (c, me) =>
+const bubbles = (c, me, allowTr = false) =>
   c.msgs
-    .map((m) => `<div class="m ${m.s == me ? "me" : "them"}">${esc(m.t)}<small>${m.tm}</small></div>`)
+    .map((m, i) => {
+      const k = `msg_${c.id}_${i}`;
+      const showFil = allowTr && m.s !== me && m.fil && (isTr(k) || isTr("chat"));
+      const txt = showFil ? m.fil : m.t;
+      const trLink =
+        allowTr && m.s !== me && m.fil
+          ? `<button type="button" class="tr-msg" onclick="toggleTr('${k}')">${showFil ? "Show English" : "Translate this"}</button>`
+          : "";
+      return `<div class="m ${m.s == me ? "me" : "them"}">${esc(txt)}<small>${m.tm}${trLink ? " · " + trLink : ""}</small></div>`;
+    })
     .join("");
 function vDesk() {
   const sy = viewSY(),
@@ -266,62 +255,58 @@ function toCase(id) {
 }
 function vPupil() {
   const c = S.chats.find((x) => x.id == S.chat && live(x)),
-    l = pupilLang(),
     bgOn = S.pupilBg !== false;
-  const langBar = `<div class="pup-lang" role="group" aria-label="${esc(ptText("langLabel"))}">
-    <button type="button" aria-pressed="${l === "both"}" onclick="setPupilLang('both')">EN + FIL</button>
-    <button type="button" aria-pressed="${l === "en"}" onclick="setPupilLang('en')">English</button>
-    <button type="button" aria-pressed="${l === "fil"}" onclick="setPupilLang('fil')">Filipino</button>
-  </div>`;
   const stepNav = c
     ? `<nav class="pup-nav" aria-label="Helpdesk steps">
-        <button type="button" class="pup-nav-btn" onclick="pupilJump('sec-code')">${ptPair("navCode")}</button>
-        <button type="button" class="pup-nav-btn" onclick="pupilJump('sec-privacy')">${ptPair("navPrivacy")}</button>
-        <button type="button" class="pup-nav-btn" onclick="pupilJump('pm')">${ptPair("navChat")}</button>
+        <button type="button" class="pup-nav-btn" onclick="pupilJump('sec-code')">${ptH("navCode", "steps")}</button>
+        <button type="button" class="pup-nav-btn" onclick="pupilJump('sec-privacy')">${ptH("navPrivacy", "steps")}</button>
+        <button type="button" class="pup-nav-btn" onclick="pupilJump('pm')">${ptH("navChat", "steps")}</button>
+        ${trBtn("steps", "sm")}
       </nav>`
     : `<nav class="pup-nav" aria-label="Helpdesk steps">
-        <button type="button" class="pup-nav-btn" onclick="pupilJump('sec-feeling')">${ptPair("navStep1")}</button>
-        <button type="button" class="pup-nav-btn" onclick="pupilJump('sec-about')">${ptPair("navStep2")}</button>
-        <button type="button" class="pup-nav-btn" onclick="pupilJump('pn')">${ptPair("navStep3")}</button>
-        <button type="button" class="pup-nav-btn alt" onclick="S.modal='resume';render()">${ptPair("navContinue")}</button>
+        <button type="button" class="pup-nav-btn" onclick="pupilJump('sec-feeling')">${ptH("navStep1", "steps")}</button>
+        <button type="button" class="pup-nav-btn" onclick="pupilJump('sec-about')">${ptH("navStep2", "steps")}</button>
+        <button type="button" class="pup-nav-btn" onclick="pupilJump('pn')">${ptH("navStep3", "steps")}</button>
+        <button type="button" class="pup-nav-btn alt" onclick="S.modal='resume';render()">${ptH("navContinue", "steps")}</button>
+        ${trBtn("steps", "sm")}
       </nav>`;
   const top = `<div class="pup">
     <div class="pup-top">
-      <button type="button" class="pup-back" onclick="S.pupil=false;S.chat=null;render()">&larr; <span class="pup-back-txt">${ptPair("backToLogin")}</span></button>
+      <button type="button" class="pup-back" onclick="S.pupil=false;S.chat=null;render()">&larr; ${ptH("backToLogin", "banner")}</button>
       <div class="pup-controls">
-        ${langBar}
-        <button type="button" class="pup-bg-btn" aria-pressed="${bgOn}" onclick="togglePupilBg()">${ptInline(bgOn ? "bgOn" : "bgOff")}</button>
-        <button class="guide-pill" type="button" aria-label="${esc(ptText("guideAria"))}" title="${esc(ptText("guideAria"))}" onclick="S.modal='help';render()"><span class="info-dot" aria-hidden="true">i</span><span>${ptPair("guideBtn")}</span></button>
+        ${trBtn("banner")}
+        <button type="button" class="pup-bg-btn" aria-pressed="${bgOn}" onclick="togglePupilBg()">${ptH(bgOn ? "bgOn" : "bgOff", "banner")}</button>
+        <button class="guide-pill" type="button" aria-label="${ptH("guideAria", "banner")}" title="${ptH("guideAria", "banner")}" onclick="S.modal='help';render()"><span class="info-dot" aria-hidden="true">i</span><span>${ptH("guideBtn", "banner")}</span></button>
       </div>
     </div>
-    <h2 style="margin-top:14px">${ptPair("bannerTitle")}</h2>
-    <p class="lede" style="margin-bottom:10px">${ptPair("bannerLede")}</p>
+    <h2 style="margin-top:14px">${ptH("bannerTitle", "banner")}</h2>
+    <p class="lede" style="margin-bottom:10px">${ptH("bannerLede", "banner")}</p>
     ${stepNav}
-    ${bgOn ? `<p class="pup-tip">${ptInline("bgTip")}</p>` : ""}
+    ${bgOn ? `<p class="pup-tip">${ptH("bgTip", "banner")}</p>` : ""}
   </div>`;
   if (!c)
     return (
       top +
-      `<div class="cols b"><div class="blk pup-card" id="sec-feeling"><h3>${ptPair("feelingTitle")}</h3><p class="mute" style="margin-top:-4px">${ptPair("feelingGuide")}</p><div class="pills pup-pills">${MOODS.map((m) => `<button type="button" aria-pressed="${S.mood == m}" onclick="S.mood='${m}';render()">${ptChoice(PUPIL_MOODS, m)}</button>`).join("")}</div>
-  <h3 id="sec-about" style="margin-top:22px">${ptPair("aboutTitle")}</h3><p class="mute" style="margin-top:-4px">${ptPair("aboutGuide")}</p><div class="pills pup-pills">${["Bullying", "Peer conflict", "School stress", "Family concern"].map((m) => `<button type="button" aria-pressed="${S.cat == m}" onclick="S.cat='${m}';render()">${ptChoice(PUPIL_CATS, m)}</button>`).join("")}</div>
-  <button type="button" class="btn o" style="margin-top:24px" onclick="S.modal='resume';render()">${ptInline("continueChat")}</button></div>
-  <div class="blk y pup-card"><h3>${ptPair("startChatTitle")}</h3><p class="mute" style="margin-top:-4px">${ptPair("startChatGuide")}</p><label for="pn" style="margin-top:10px">${ptPair("pinLabel")}</label><input id="pn" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><label for="pm">${ptPair("msgLabel")}</label><textarea id="pm" rows="3" placeholder="${esc(ptText("msgPlaceholder"))}"></textarea>
-  <p id="pe" class="err" role="alert"></p><button type="button" class="btn y" onclick="pstart()">${ptInline("sendBtn")}</button><p class="mute">${ptPair("codeNote")}</p></div></div>`
+      `<div class="cols b"><div class="blk pup-card" id="sec-feeling"><div class="card-head"><h3>${ptH("feelingTitle", "moods")}</h3>${trBtn("moods")}</div><p class="mute" style="margin-top:0">${ptH("feelingGuide", "moods")}</p><div class="pills pup-pills">${MOODS.map((m) => `<button type="button" aria-pressed="${S.mood == m}" onclick="S.mood='${m}';render()">${ptChoice(PUPIL_MOODS, m, "moods")}</button>`).join("")}</div>
+  <h3 id="sec-about" style="margin-top:22px">${ptH("aboutTitle", "moods")}</h3><p class="mute" style="margin-top:-2px">${ptH("aboutGuide", "moods")}</p><div class="pills pup-pills">${["Bullying", "Peer conflict", "School stress", "Family concern"].map((m) => `<button type="button" aria-pressed="${S.cat == m}" onclick="S.cat='${m}';render()">${ptChoice(PUPIL_CATS, m, "moods")}</button>`).join("")}</div>
+  <button type="button" class="btn o" style="margin-top:24px" onclick="S.modal='resume';render()">${ptH("continueChat", "moods")}</button></div>
+  <div class="blk y pup-card"><div class="card-head"><h3>${ptH("startChatTitle", "start")}</h3>${trBtn("start")}</div><p class="mute" style="margin-top:0">${ptH("startChatGuide", "start")}</p><label for="pn" style="margin-top:10px">${ptH("pinLabel", "start")}</label><input id="pn" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><label for="pm">${ptH("msgLabel", "start")}</label><textarea id="pm" rows="3" placeholder="${ptH("msgPlaceholder", "start")}"></textarea>
+  <p id="pe" class="err" role="alert"></p><button type="button" class="btn y" onclick="pstart()">${ptH("sendBtn", "start")}</button><p class="mute">${ptH("codeNote", "start")}</p></div></div>`
     );
   const expStr = new Date(exp(c)).toLocaleDateString("en-PH", { month: "long", day: "numeric" });
   return (
     top +
-    `<div class="cols b"><div class="blk pup-card" id="sec-code"><h3>${ptPair("chatCodeTitle")}</h3><span class="code">${c.code}</span> <span class="tag ${c.anon ? "warn" : "good"}">${ptInline(c.anon ? "anonMode" : "idShared")}</span><p class="mute">${ptPair("keepCodeNote")} <b>${expStr}</b>.</p>
-  <div id="sec-privacy">${c.anon ? `<button type="button" class="btn o" onclick="S.modal='id';render()">${ptInline("shareIdBtn")}</button>` : `<p class="mute">${ptInline("counselorKnows")} <b>${esc(c.alias)}</b>.</p>`}</div>
-  <button type="button" class="btn o" style="display:block" onclick="S.chat=null;render()">${ptInline("closeChatBtn")}</button></div>
-  <div class="blk y pup-card"><h3>${ptPair("chatTitle")}</h3><div class="chat" id="cb">${bubbles(c, "p")}</div><div class="send"><input id="pm" aria-label="${esc(ptText("msgLabel"))}" placeholder="${esc(ptText("chatPlaceholder"))}" onkeydown="if(event.key==='Enter')psend()"><button type="button" class="btn" onclick="psend()">${ptInline("sendBtn")}</button></div></div></div>`
+    `<div class="cols b"><div class="blk pup-card" id="sec-code"><div class="card-head"><h3>${ptH("chatCodeTitle", "code")}</h3>${trBtn("code")}</div><span class="code">${c.code}</span> <span class="tag ${c.anon ? "warn" : "good"}">${ptH(c.anon ? "anonMode" : "idShared", "code")}</span><p class="mute">${ptH("keepCodeNote", "code")} <b>${expStr}</b>.</p>
+  <div id="sec-privacy">${c.anon ? `<button type="button" class="btn o" onclick="S.modal='id';render()">${ptH("shareIdBtn", "code")}</button>` : `<p class="mute">${ptH("counselorKnows", "code")} <b>${esc(c.alias)}</b>.</p>`}</div>
+  <button type="button" class="btn o" style="display:block" onclick="S.chat=null;render()">${ptH("closeChatBtn", "code")}</button></div>
+  <div class="blk y pup-card"><div class="card-head"><h3>${ptH("chatTitle", "chat")}</h3>${trBtn("chat")}</div><div class="chat" id="cb">${bubbles(c, "p", true)}</div><div class="send"><input id="pm" aria-label="${ptH("msgLabel", "chat")}" placeholder="${ptH("chatPlaceholder", "chat")}" onkeydown="if(event.key==='Enter')psend()"><button type="button" class="btn" onclick="psend()">${ptH("sendBtn", "chat")}</button></div></div></div>`
   );
 }
 function pstart() {
   const pin = $("pn").value.trim(),
     v = $("pm").value.trim();
-  if (!/^\d{4}$/.test(pin)) return ($("pe").textContent = ptText("errPin"));
-  if (!v) return ($("pe").textContent = ptText("errMsg"));
+  if (!/^\d{4}$/.test(pin)) return ($("pe").textContent = pt("errPin", "start"));
+  if (!v) return ($("pe").textContent = pt("errMsg", "start"));
   let code;
   do code = "K-" + (1000 + Math.floor(Math.random() * 9000));
   while (S.chats.some((x) => x.code == code));
@@ -349,7 +334,8 @@ function auto(c) {
     if (c.msgs.length == 1) {
       c.msgs.push({
         s: "g",
-        t: ptText("autoReply", "\n"),
+        t: PUPIL_TEXT.autoReply.en,
+        fil: PUPIL_TEXT.autoReply.fil,
         tm: now(),
       });
       save();
@@ -359,7 +345,7 @@ function auto(c) {
 }
 function psend() {
   const v = $("pm").value.trim();
-  if (!v) return toast(ptText("errWriteFirst"));
+  if (!v) return toast(pt("errWriteFirst", "chat"));
   const c = S.chats.find((x) => x.id == S.chat);
   c.msgs.push({ s: "p", t: v, tm: now() });
   save();
