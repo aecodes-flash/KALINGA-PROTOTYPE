@@ -183,7 +183,7 @@ footer {
 }
 
 .top {
-  display: flex;
+  display: flex, none;
   justify-content: space-between;
   gap: 12px;
   align-items: center;
